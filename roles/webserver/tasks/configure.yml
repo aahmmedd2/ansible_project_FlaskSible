@@ -1,0 +1,43 @@
+---
+- name: Copy Redis password for Flask application
+  ansible.builtin.copy:
+    src: "{{ redis_password_file }}"
+    dest: "{{ app_password_file }}"
+    owner: root
+    group: "{{ app_group }}"
+    mode: '0640'
+  no_log: true
+  diff: false
+  notify: Restart Flask
+
+- name: Deploy Flask application
+  ansible.builtin.template:
+    src: app.py.j2
+    dest: "{{ app_dir }}/app.py"
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0640'
+  notify: Restart Flask
+
+- name: Deploy Flask systemd service
+  ansible.builtin.template:
+    src: flaskapp.service.j2
+    dest: "{{ systemd_dir }}/flaskapp.service"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Flask
+
+- name: Deploy Nginx configuration
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "{{ nginx_conf_dir }}/flasksible.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload Nginx
+
+- name: Check Nginx configuration
+  ansible.builtin.command:
+    cmd: nginx -t
+  changed_when: false

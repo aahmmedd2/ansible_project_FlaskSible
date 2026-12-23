@@ -1,0 +1,17 @@
+---
+- name: Install web server packages
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - python3-flask
+      - python3-redis
+      - gunicorn
+    state: present
+
+- name: Create application directory
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0750'

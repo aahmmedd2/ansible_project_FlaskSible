@@ -1,0 +1,34 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: install common packages
+  ansible.builtin.apt:
+    pkg: "{{ common_packages }}"
+    state: present
+  
+- name: Create application group
+  ansible.builtin.group:
+    name: "{{ app_group }}"
+    system: true
+    state: present
+
+- name: Create application user
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    group: "{{ app_group }}"
+    home: "{{ app_home }}"
+    shell: "{{ app_shell }}"
+    system: true
+    create_home: true
+    state: present
+
+- name: Create SSH directory
+  ansible.builtin.file:
+    path: "{{ app_ssh_dir }}"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: '0700'

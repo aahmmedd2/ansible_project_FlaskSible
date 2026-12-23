@@ -1,0 +1,8 @@
+[all]
+flaskserver ansible_host=127.0.0.1 ansible_connection=ssh
+
+[webserver]
+flaskserver
+
+[database]
+flaskserver

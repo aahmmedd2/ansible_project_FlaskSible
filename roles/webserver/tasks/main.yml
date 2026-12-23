@@ -1,0 +1,9 @@
+---
+- name: Install Webserver Requirements
+  ansible.builtin.include_tasks: install.yml
+
+- name: Configure Flask and Nginx
+  ansible.builtin.include_tasks: configure.yml
+
+- name: Start and Verify Services
+  ansible.builtin.include_tasks: services.yml

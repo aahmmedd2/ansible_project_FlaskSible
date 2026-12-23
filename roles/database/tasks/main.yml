@@ -1,0 +1,6 @@
+---
+- name: Installation Redis Tasks
+  ansible.builtin.include_tasks: install.yml
+
+- name: Configuration Redis Tasks
+  ansible.builtin.include_tasks: configure.yml

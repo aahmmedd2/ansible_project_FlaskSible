@@ -1,0 +1,18 @@
+---
+- name: Setup common configuration
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Install and configure Redis
+  hosts: database
+  become: true
+  roles:
+    - database
+
+- name: Deploy Flask application and Nginx
+  hosts: webserver
+  become: true
+  roles:
+    - webserver

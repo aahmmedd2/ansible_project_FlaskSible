@@ -1,0 +1,23 @@
+---
+- name: Deploy Redis configuration
+  ansible.builtin.template:
+    src: redis.conf.j2
+    dest: "{{ redis_config_dir }}/flasksible.conf"
+    owner: root
+    group: redis
+    mode: '0640'
+  no_log: true
+  notify: Restart Redis
+
+- name: Include application Redis configuration
+  ansible.builtin.lineinfile:
+    path: "{{ redis_config_dir }}/redis.conf"
+    line: "include {{ redis_config_dir }}/flasksible.conf"
+    state: present
+  notify: Restart Redis
+
+- name: Start and enable Redis
+  ansible.builtin.service:
+    name: redis-server
+    state: started
+    enabled: true

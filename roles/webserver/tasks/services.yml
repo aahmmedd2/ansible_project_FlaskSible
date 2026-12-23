@@ -1,0 +1,22 @@
+---
+- name: Run pending handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Start and enable Flask and Nginx
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - flaskapp
+    - nginx
+
+- name: Check Flask application and Redis connection
+  ansible.builtin.uri:
+    url: "http://{{ app_host }}:{{ nginx_port }}/health"
+    status_code: 200
+    use_proxy: false
+  register: web_check
+  until: (web_check.json.redis | default('')) == 'ok'
+  retries: 10
+  delay: 2

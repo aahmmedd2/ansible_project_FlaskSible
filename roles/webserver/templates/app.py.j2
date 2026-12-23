@@ -1,0 +1,62 @@
+from flask import Flask, request
+from redis import Redis
+from pathlib import Path
+from html import escape
+
+app = Flask(__name__)
+
+db = Redis(
+    host={{ redis_host | to_json }},
+    port={{ redis_port | int }},
+    password=Path({{ app_password_file | to_json }}).read_text().strip(),
+    decode_responses=True
+)
+
+title = escape({{ app_title | to_json }})
+message = escape({{ app_message | to_json }})
+label = escape({{ counter_label | to_json }})
+hint = escape({{ counter_hint | to_json }})
+counter_key = {{ counter_key | to_json }}
+
+@app.get("/")
+def home():
+    if request.method == "HEAD":
+        return "", 200
+
+    visits = db.incr(counter_key)
+
+    page = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>{title}</title>
+    </head>
+    <body style="text-align:center;
+                 font-family:Arial;
+                 background-color:#0f172a;
+                 color:white;
+                 padding-top:100px;">
+
+        <h1>{title}</h1>
+        <h3>{message}</h3>
+
+        <h2>{label}</h2>
+
+        <h1 style="color:#22c55e; font-size:80px;">
+            {visits}
+        </h1>
+
+        <p>{hint}</p>
+
+    </body>
+    </html>
+    """
+
+    return page, 200, {"Cache-Control": "no-store"}
+
+
+
+@app.get("/health")
+def health():
+    db.ping()
+    return {"redis": "ok"}

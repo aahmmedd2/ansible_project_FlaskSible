@@ -1,0 +1,27 @@
+# Ansible
+*.retry
+.ansible/
+ansible.log
+
+# SSH Keys
+.ssh/
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+flasksible
+flasksible.pub
+
+# Passwords and Secrets
+.env
+*.pass
+redis_flask_pass
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store

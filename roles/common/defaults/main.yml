@@ -1,0 +1,6 @@
+# Common Packages
+common_packages:
+  - curl
+  - git
+  - python3
+  - python3-pip
