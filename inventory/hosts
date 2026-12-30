@@ -1,8 +1,5 @@
-[all]
-flaskserver ansible_host=127.0.0.1 ansible_connection=ssh
-
 [webserver]
-flaskserver
+web ansible_host=192.168.252.2
 
 [database]
-flaskserver
+db ansible_host=192.168.252.3

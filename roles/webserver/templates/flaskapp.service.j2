@@ -1,6 +1,7 @@
 [Unit]
 Description=FlaskSible Application
-After=network.target redis-server.service
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 User={{ app_user }}

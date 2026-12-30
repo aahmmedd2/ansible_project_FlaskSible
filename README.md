@@ -1,102 +1,72 @@
 # FlaskSible
 
-An Ansible automation project that deploys a Flask web application
-with a Redis-backed visitor counter and Nginx as a reverse proxy
-on an Ubuntu server.
-
-## Project Overview
-
-The application displays a custom welcome page with a visitor
-counter that increases on every page refresh.
-
-The entire infrastructure is configured using a single Ansible
-playbook.
-
-## Technologies
-
-- Ansible
-- Ubuntu Linux
-- Python Flask
-- Gunicorn
-- Nginx
-- Redis
-- Jinja2
-- Systemd
+FlaskSible deploys a Flask visitor counter on two Ubuntu servers with one Ansible playbook. The web server runs Nginx and Gunicorn. Flask stores the visit count in Redis on a separate database server.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Browser] -->|Port 80| B[Nginx]
-    B -->|Port 8000| C[Gunicorn]
-    C --> D[Flask Application]
-    D -->|Port 6379| E[Redis]
+    ctl["Ansible controller"] -->|"SSH 22"| web
+    ctl -->|"SSH 22"| db
+    browser["Browser"] -->|"HTTP 80"| nginx
+
+    subgraph web["Web server"]
+        nginx["Nginx"] -->|"127.0.0.1:8000"| gunicorn["Gunicorn"]
+        gunicorn -->|"WSGI"| flask["Flask"]
+    end
+
+    subgraph db["Database server"]
+        redis["Redis"]
+    end
+
+    flask -->|"Private network, TCP 6379"| redis
 ```
 
-## Ansible Roles
+| Inventory host | Lab address | Ansible roles |
+| --- | --- | --- |
+| `web` | `192.168.252.2` | `common`, `webserver` |
+| `db` | `192.168.252.3` | `common`, `database` |
 
-| Role | Description |
-|------|-------------|
-| common | Install required packages and create the application user and group |
-| database | Install and configure Redis with password authentication |
-| webserver | Deploy Flask, configure Gunicorn, Systemd and Nginx |
+The controller runs Ansible Core 2.20.1. Both managed servers run Ubuntu 26.04 LTS in Multipass.
 
-## Requirements
+## Setup
 
-- Ubuntu server
-- Ansible Core 2.20.1 (tested version)
-- Python 3
-- SSH access
-- A user with sudo privileges
+1. Set both private IPs in [inventory/hosts](inventory/hosts). Keep the alias `db` because [group_vars/all.yml](group_vars/all.yml) reads the Redis address from `hostvars['db']['ansible_host']`.
 
-## Configuration
+2. Set the SSH user and private key path in [ansible.cfg](ansible.cfg). The lab uses `ubuntu` and `~/.ssh/flasksible`. Verify both SSH host keys and ensure the user can run sudo. Use `-K` when running the playbook if sudo requires a password.
 
-The project uses a single Ubuntu VM for both the web server
-and database server.
+3. Ensure Python 3 is installed on both hosts and the web server can reach the database on port 6379 over the private network. Keep Redis off the public internet.
 
-Update the following files according to your environment.
+4. Customize the page text, ports and paths in [group_vars/all.yml](group_vars/all.yml). Ansible generates the Redis password on the controller and reuses it from `~/.ansible/redis_flask_pass`. Keep that file and the SSH private key outside the repository.
 
-- `inventory/hosts` — Target server address
-- `ansible.cfg` — SSH username and Ansible settings
-- `group_vars/all.yml` — Application variables, ports and paths
+## Deploy
 
-The Redis password is generated automatically and stored
-outside the project directory.
-
-## Deployment
-
-Run the following commands from the project directory.
-
-### Check connectivity
+Run these commands on the controller from the repository root.
 
 ```bash
 ansible all -m ping
-```
-
-### Check playbook syntax
-
-```bash
-ansible-playbook playbook.yml --syntax-check
-```
-
-### Run the playbook
-
-```bash
+ansible-playbook playbook.yml --list-hosts
 ansible-playbook playbook.yml
 ```
 
-## Application Access
+The `common` role installs utilities and creates the application account on both hosts.
 
-Open the following URL in a browser on the Ubuntu VM.
+The `database` role configures Redis on `db`.
 
-http://127.0.0.1
+The `webserver` role deploys Flask, the systemd service and Nginx on `web`, then checks that Flask can reach Redis.
 
-Refresh the page to increase the visitor counter.
+## Verify
 
-## Health Check
+Open [the visitor counter](http://192.168.252.2/) from a machine that can reach the web server.
+
+Replace the example IP if your inventory differs.
+
+Each refresh sends a new `GET /` request and increments the Redis key `flasksible:visits`.
+
+Check Redis connectivity through Nginx without incrementing the counter.
 
 ```bash
-curl http://127.0.0.1/health
+curl -fsS http://192.168.252.2/health
 ```
 
 Expected response
@@ -109,11 +79,18 @@ Expected response
 
 ## Idempotency
 
-Running the playbook a second consecutive time produces
-the following result on the tested environment.
+To check idempotency, run the playbook again immediately.
+
+```bash
+ansible-playbook playbook.yml
+```
+
+With unchanged configuration and a valid package cache, expect the following result for both hosts.
 
 ```text
-ok=26 changed=0 unreachable=0 failed=0
+changed=0
+unreachable=0
+failed=0
 ```
 
 ## Author
